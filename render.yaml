@@ -1,0 +1,15 @@
+# Blueprint для Render (render.com): New + → Blueprint → выберите репозиторий с этим проектом → Apply.
+# Бесплатный веб-сервис: засыпает без людей (просыпается ~1 минуту), пока в комнате кто-то есть — работает.
+services:
+  - type: web
+    name: seans
+    runtime: docker
+    plan: free
+    region: frankfurt # ближе к Европе и СНГ; другие: oregon, ohio, virginia, singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PROXY_SECRET
+        generateValue: true
+      - key: EXTRACT_CONCURRENCY # в 512 МБ памяти — один yt-dlp за раз
+        value: "1"
