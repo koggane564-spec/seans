@@ -12,14 +12,17 @@ RUN apt-get update \
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Весь проект лежит одним файлом seans-server.zip — так на GitHub с телефона достаточно загрузить три файла.
-# Внутри архива уже есть готовая сборка (deploy/next-build.tar.gz): собирать Next.js на сервере не нужно.
+# Весь проект лежит одним файлом seans-server.zip — на GitHub с телефона достаточно загрузить три файла.
+# Интерфейс (Next.js) и сервер собираются здесь же, при сборке образа: build-контейнер Render
+# получает до 8 ГБ памяти независимо от тарифа, а в рабочий образ попадают только боевые зависимости.
 COPY seans-server.zip /tmp/seans-server.zip
 RUN unzip -q /tmp/seans-server.zip -d /tmp/src \
  && cp -a /tmp/src/seans-server/. /app/ \
  && rm -rf /tmp/src /tmp/seans-server.zip \
- && npm ci --omit=dev --no-audit --no-fund \
- && tar xzf deploy/next-build.tar.gz
+ && npm ci --no-audit --no-fund \
+ && SKIP_TYPECHECK=1 NEXT_BUILD_CPUS=1 NODE_OPTIONS=--max-old-space-size=3072 npm run build \
+ && npm prune --omit=dev \
+ && rm -rf .next/cache deploy/next-build.tar.gz
 
 # Куча Node ограничена: в бесплатном контейнере всего ~512 МБ на всё (включая yt-dlp)
 ENV NODE_ENV=production \
